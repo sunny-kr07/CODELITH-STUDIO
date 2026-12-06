@@ -42,6 +42,7 @@
   cursor: pointer;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
+a.cl-btn { text-decoration: none; }
 .cl-btn--sm { min-height: 32px; padding: 0 var(--cl-space-3); font-size: var(--cl-text-caption); }
 .cl-btn--primary { background: var(--cl-primary); color: var(--cl-text-on-primary); }
 .cl-btn--primary:hover:not(:disabled) { background: var(--cl-primary-hover); }

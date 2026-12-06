@@ -1,5 +1,16 @@
 import type { ComponentProps } from "react";
+import { Link } from "react-router-dom";
 import { cx } from "./cx";
+
+type ButtonLinkProps = ComponentProps<typeof Link> & {
+  variant?: "primary" | "secondary" | "ghost" | "danger";
+  size?: "sm" | "md";
+};
+
+/** A real link (so it can open in a new tab) that looks like a Button. Use for navigation, not actions. */
+export function ButtonLink({ variant = "secondary", size = "md", className, ...rest }: ButtonLinkProps) {
+  return <Link className={cx("cl-btn", `cl-btn--${variant}`, size === "sm" && "cl-btn--sm", className)} {...rest} />;
+}
 
 type ButtonProps = ComponentProps<"button"> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";

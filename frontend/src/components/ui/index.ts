@@ -4,7 +4,7 @@ export { Alert } from "./Alert";
 export type { AlertTone } from "./Alert";
 export { Breadcrumbs } from "./Breadcrumbs";
 export type { Crumb } from "./Breadcrumbs";
-export { Button, IconButton } from "./Button";
+export { Button, ButtonLink, IconButton } from "./Button";
 export { Card, CardHeader } from "./Card";
 export { Dialog } from "./Dialog";
 export { EmptyState } from "./EmptyState";

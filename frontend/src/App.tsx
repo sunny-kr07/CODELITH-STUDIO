@@ -1,33 +1,24 @@
 import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Boxes, CheckCircle2, CircleDot, Download, FolderKanban, Gauge, Network, Plus, ShieldCheck, TestTube2, X } from "lucide-react";
+import { Activity, Boxes, CheckCircle2, CircleDot, Download, Gauge, Network, Plus, TestTube2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
+import "./styles/pages.css";
 import { EmptyState as Empty, PageHeader, Skeleton, StatusBadge } from "./components/ui";
 import { AppShell } from "./components/layout/AppShell";
+import { Metric } from "./components/Metric";
+import { RunTable } from "./components/RunTable";
+import { API, api } from "./lib/api";
+import type { Project } from "./lib/types";
+import { Overview } from "./pages/Overview";
+import { ProjectDetail } from "./pages/ProjectDetail";
+import { ProjectNew } from "./pages/ProjectNew";
+import { Projects } from "./pages/Projects";
+import { RunNew } from "./pages/RunNew";
+import { Runs } from "./pages/Runs";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const queryClient = new QueryClient();
-
-async function api<T>(path: string, options?: RequestInit): Promise<T> {
-  const token = localStorage.getItem("codelith_token");
-  const response = await fetch(`${API}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options?.headers,
-    },
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    const detail = body.detail;
-    const message = typeof detail === "string" ? detail : detail?.message;
-    throw new Error(message || "Request failed");
-  }
-  return response.json();
-}
 
 function Login({ onLogin }: { onLogin:(token:string)=>void }) {
   const [mode,setMode] = useState<"login"|"register">("login");
@@ -133,107 +124,7 @@ function Shell() {
   );
 }
 
-function Overview() {
-  const projects = useQuery({ queryKey:["projects"], queryFn:()=>api<any[]>("/api/projects") });
-  const runs = useQuery({ queryKey:["runs"], queryFn:()=>api<any[]>("/api/runs") });
-  const usage = useQuery({ queryKey:["usage"], queryFn:()=>api<any>("/api/usage") });
-  const navigate = useNavigate();
-  const active = runs.data?.filter(r => !["Completed","Rejected","Cancelled","Failed"].includes(r.status)).length || 0;
-  const completed = usage.data?.completed_runs || 0;
-  const pending = runs.data?.filter(r => r.status === "Awaiting Approval").length || 0;
-  return <div className="content dashboard-page">
-    <PageHeader title="Overview" description="Monitor projects, agent activity and workspace progress." action={<button className="primary" onClick={()=>navigate("/runs/new")}><Plus size={17}/>New run</button>} />
-    <div className="metrics">
-      <Metric title="Active runs" value={active} icon={<Activity />} />
-      <Metric title="Completed tasks" value={completed} icon={<CheckCircle2 />} />
-      <Metric title="Test pass rate" value={usage.data?.test_pass_rate == null ? "—" : `${usage.data.test_pass_rate}%`} icon={<TestTube2 />} />
-      <Metric title="Pending approvals" value={pending} icon={<ShieldCheck />} />
-    </div>
-    <section className="card">
-      <div className="card-head"><div><h2>Recent runs</h2><p>Your latest development workflows</p></div>{runs.data && <button className="text-button" onClick={()=>navigate("/runs")}>View all</button>}</div>
-      {runs.isLoading ? <Skeleton /> : runs.data?.length ? <RunTable runs={runs.data.slice(0,5)} /> : <Empty title="No runs yet" text="Create a project and start your first development run." action={<button className="secondary" onClick={()=>navigate("/projects/new")}><Plus size={16}/>Create project</button>} />}
-    </section>
-    <div className="lower-grid">
-      <section className="card"><div className="card-head"><div><h2>Project shortcuts</h2><p>Jump back into active work</p></div></div>{projects.data?.length ? <div className="project-list">{projects.data.slice(0,4).map(p=><button key={p.id} onClick={()=>navigate(`/projects/${p.id}`)}><div className="project-icon"><FolderKanban size={18}/></div><div><strong>{p.name}</strong><small>{p.language || "No language"} · {p.status}</small></div></button>)}</div> : <Empty compact title="No projects" text="Add a repository or workspace." />}</section>
-      <section className="card"><div className="card-head"><div><h2>Usage snapshot</h2><p>Current workspace limits</p></div></div><div className="usage-list"><UsageRow label="LLM calls" value={usage.data?.model_calls || 0} max={20}/><UsageRow label="Output tokens" value={usage.data?.output_tokens || 0} max={20000}/><UsageRow label="Run time" value={usage.data?.elapsed_seconds || 0} max={900}/></div></section>
-    </div>
-  </div>;
-}
-
-function Metric({ title, value, icon }: { title:string; value:number|string; icon:React.ReactNode }) {
-  return <article className="metric"><div className="metric-icon">{icon}</div><div><p>{title}</p><strong>{value}</strong></div></article>;
-}
-
-function RunTable({ runs }: { runs:any[] }) {
-  const navigate=useNavigate();
-  return <div className="table"><div className="table-row table-head"><span>Run</span><span>Project</span><span>Status</span><span>Created</span></div>{runs.map(r=><button className="table-row" key={r.id} onClick={()=>navigate(`/runs/${r.id}`)}><span><strong>{r.title}</strong><small>{r.id.slice(0,8)}</small></span><span>{r.project_id.slice(0,8)}</span><span><StatusBadge status={r.status}/></span><span>{new Date(r.created_at).toLocaleDateString()}</span></button>)}</div>;
-}
-
-function Projects() {
-  const navigate=useNavigate();
-  const {data, isLoading} = useQuery({queryKey:["projects"], queryFn:()=>api<any[]>("/api/projects")});
-  return <div className="content"><PageHeader title="Projects" description="Repositories and workspaces available to Codelith." action={<button className="primary" onClick={()=>navigate("/projects/new")}><Plus size={17}/>New project</button>} />{isLoading?<Skeleton/>:data?.length?<div className="project-grid">{data.map(p=><article className="project-card" key={p.id}><div className="project-card-top"><div className="project-icon"><FolderKanban/></div><StatusBadge status={p.status}/></div><h3>{p.name}</h3><p>{p.description||"No description"}</p><div className="tags"><span>{p.language||"Unspecified"}</span><span>{p.framework||"No framework"}</span></div><div className="project-card-actions"><button className="secondary" onClick={()=>navigate(`/projects/${p.id}`)}>View details</button><button className="primary" onClick={()=>navigate("/runs/new")}>Start run</button></div></article>)}</div>:<Empty title="Create your first project" text="Register a repository or local workspace to begin." action={<button className="primary" onClick={()=>navigate("/projects/new")}><Plus size={17}/>New project</button>}/>}</div>;
-}
-
-function ProjectDetail() {
-  const { projectId } = useParams();
-  const navigate = useNavigate();
-  const project = useQuery({
-    queryKey:["project",projectId],
-    queryFn:()=>api<any>(`/api/projects/${projectId}`),
-  });
-  const runs = useQuery({
-    queryKey:["runs"],
-    queryFn:()=>api<any[]>("/api/runs"),
-  });
-  const ownedRuns = runs.data?.filter(run=>run.project_id === projectId) || [];
-  if (project.isLoading) return <div className="content"><Skeleton/></div>;
-  if (project.isError) return <div className="content"><Empty title="Project unavailable" text={(project.error as Error).message}/></div>;
-  const data = project.data;
-  return <div className="content">
-    <PageHeader title={data.name} description={data.description || "Project repository and verification configuration."} action={<button className="primary" onClick={()=>navigate("/runs/new")}><Plus size={17}/>New run</button>}/>
-    <div className="lower-grid">
-      <section className="card">
-        <div className="card-head"><div><h2>Repository & environment</h2><p>Configured source and commands</p></div></div>
-        <div className="detail-list">
-          <DetailRow label="Source" value={data.source_type}/>
-          <DetailRow label="Language" value={data.language || "Unspecified"}/>
-          <DetailRow label="Framework" value={data.framework || "Unspecified"}/>
-          <DetailRow label="Repository" value={data.repository_url || "Not configured"}/>
-          <DetailRow label="Test command" value={data.test_command || "Not configured"}/>
-          <DetailRow label="Lint command" value={data.lint_command || "Not configured"}/>
-        </div>
-      </section>
-      <section className="card">
-        <div className="card-head"><div><h2>Recent runs</h2><p>{ownedRuns.length} run(s)</p></div></div>
-        {ownedRuns.length ? <RunTable runs={ownedRuns.slice(0,5)} /> : <Empty compact title="No runs" text="Create the first run for this project."/>}
-      </section>
-    </div>
-  </div>;
-}
-
-function DetailRow({label,value}:{label:string;value:string}) {
-  return <div className="detail-row"><span>{label}</span><strong>{value}</strong></div>;
-}
-
-function ProjectNew() {
-  const navigate=useNavigate(); const qc=useQueryClient();
-  const mutation=useMutation({mutationFn:(body:any)=>api("/api/projects",{method:"POST",body:JSON.stringify(body)}),onSuccess:()=>{qc.invalidateQueries({queryKey:["projects"]});navigate("/projects")}});
-  function submit(e:FormEvent<HTMLFormElement>) {e.preventDefault();const form=new FormData(e.currentTarget);mutation.mutate(Object.fromEntries(form));}
-  return <div className="content narrow"><PageHeader title="New project" description="Configure a source and its verification commands."/><form className="card form" onSubmit={submit}><FormField label="Project name" name="name" required placeholder="Acme API"/><FormField label="Description" name="description" placeholder="What does this project do?"/><div className="form-grid"><FormField label="Language" name="language" placeholder="Python"/><FormField label="Framework" name="framework" placeholder="FastAPI"/></div><FormField label="Repository URL" name="repository_url" placeholder="https://github.com/team/project"/><div className="form-grid"><FormField label="Test command" name="test_command" placeholder="pytest"/><FormField label="Lint command" name="lint_command" placeholder="ruff check ."/></div>{mutation.error&&<div className="error">{(mutation.error as Error).message}</div>}<div className="form-actions"><button type="button" className="secondary" onClick={()=>navigate(-1)}>Cancel</button><button className="primary" disabled={mutation.isPending}>{mutation.isPending?"Creating…":"Create project"}</button></div></form></div>;
-}
-
 function FormField(props:{label:string;name:string;required?:boolean;placeholder?:string}) {return <label className="field"><span>{props.label}</span><input {...props}/></label>}
-
-function RunNew() {
-  const navigate=useNavigate(); const qc=useQueryClient();
-  const projects=useQuery({queryKey:["projects"],queryFn:()=>api<any[]>("/api/projects")});
-  const mutation=useMutation({mutationFn:(body:any)=>api<any>("/api/runs",{method:"POST",body:JSON.stringify(body)}),onSuccess:(run)=>{qc.invalidateQueries({queryKey:["runs"]});navigate(`/runs/${run.id}`)}});
-  function submit(e:FormEvent<HTMLFormElement>) {e.preventDefault();const form=new FormData(e.currentTarget);mutation.mutate({project_id:form.get("project_id"),title:form.get("title"),task_description:form.get("task_description"),acceptance_criteria:String(form.get("acceptance")||"").split("\n").filter(Boolean),constraints:String(form.get("constraints")||"").split("\n").filter(Boolean)});}
-  return <div className="content narrow"><PageHeader title="New development run" description="Describe the task and define measurable acceptance criteria."/><form className="card form" onSubmit={submit}><label className="field"><span>Project</span><select name="project_id" required><option value="">Select a project</option>{projects.data?.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><FormField label="Task title" name="title" required placeholder="Add user pagination"/><label className="field"><span>Task description</span><textarea name="task_description" required rows={5} placeholder="Describe the behavior to implement…"/></label><label className="field"><span>Acceptance criteria</span><textarea name="acceptance" rows={4} placeholder={"Returns a 200 response\nHandles invalid page values"}/><small>One criterion per line</small></label><label className="field"><span>Constraints</span><textarea name="constraints" rows={3} placeholder={"Preserve the existing API format"}/></label>{mutation.error&&<div className="error">{(mutation.error as Error).message}</div>}<div className="form-actions"><button type="button" className="secondary" onClick={()=>navigate(-1)}>Cancel</button><button className="primary" disabled={mutation.isPending}>{mutation.isPending?"Generating plan…":"Start planning"}</button></div></form></div>;
-}
-
-function Runs() {const {data,isLoading}=useQuery({queryKey:["runs"],queryFn:()=>api<any[]>("/api/runs")});return <div className="content"><PageHeader title="Agent runs" description="Inspect implementation workflows and their evidence."/><section className="card">{isLoading?<Skeleton/>:data?.length?<RunTable runs={data}/>:<Empty title="No agent runs" text="Start a run from a project."/>}</section></div>}
 
 function RunDetail() {
   const {runId}=useParams(); const qc=useQueryClient();
@@ -272,7 +163,7 @@ function RunDetail() {
 
 function Workflow({status}:{status:string}) {const steps=["Draft","Planning","Awaiting Approval","Approved","Implementing","Testing","Repairing","Needs Attention","Completed"];return <div className="timeline">{steps.map((step,i)=><div className={status===step?"timeline-step current":i<steps.indexOf(status)? "timeline-step done":"timeline-step"} key={step}><CircleDot size={16}/><span>{step}</span></div>)}</div>}
 
-function Approvals(){const runs=useQuery({queryKey:["runs"],queryFn:()=>api<any[]>("/api/runs")});const pending=runs.data?.filter(r=>r.status==="Awaiting Approval")||[];return <div className="content"><PageHeader title="Approvals" description="Review plan and high-impact action decisions."/><section className="card">{pending.length?<RunTable runs={pending}/>:<Empty title="No pending approvals" text="Plan approvals will appear here."/>}</section></div>}
+function Approvals(){const runs=useQuery({queryKey:["runs"],queryFn:()=>api<any[]>("/api/runs")});const projects=useQuery({queryKey:["projects"],queryFn:()=>api<Project[]>("/api/projects")});const pending=runs.data?.filter(r=>r.status==="Awaiting Approval")||[];return <div className="content"><PageHeader title="Approvals" description="Review plan and high-impact action decisions."/><section className="card">{pending.length?<RunTable runs={pending} projects={projects.data}/>:<Empty title="No pending approvals" text="Plan approvals will appear here."/>}</section></div>}
 
 function RunChanges() {
   const { runId } = useParams();
@@ -569,8 +460,6 @@ function Placeholder({title}:{title:string}) {
   }
   return <div className="content"><PageHeader title={title} description="Workspace configuration and security defaults."/><section className="card"><div className="settings-grid"><label className="field"><span>Hosted model</span><input value="Gemma" readOnly /></label><label className="field"><span>Default run limit</span><input value="15 minutes" readOnly /></label><label className="field"><span>Sandbox network</span><input value="Disabled" readOnly /></label><label className="field"><span>MCP policy</span><input value="Deny by default" readOnly /></label></div></section></div>;
 }
-function UsageRow({label,value,max}:{label:string,value:number,max:number}){return <div className="usage-row"><div><span>{label}</span><strong>{value}</strong></div><div className="meter"><span style={{width:`${Math.min(100,value/max*100)}%`}}/></div></div>}
-
 export default function App() {
   return <QueryClientProvider client={queryClient}><BrowserRouter><Shell/></BrowserRouter></QueryClientProvider>;
 }
