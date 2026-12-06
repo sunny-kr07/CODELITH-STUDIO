@@ -4,6 +4,7 @@ import { Activity, Boxes, CheckCircle2, CircleDot, Download, FolderKanban, Gauge
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
+import { EmptyState as Empty, PageHeader, Skeleton, StatusBadge } from "./components/ui";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const queryClient = new QueryClient();
@@ -96,11 +97,6 @@ function Login({ onLogin }: { onLogin:(token:string)=>void }) {
   </main>;
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const tone = ["Completed", "Approved"].includes(status) ? "positive" : ["Failed", "Rejected"].includes(status) ? "danger" : ["Awaiting Approval", "Needs Attention"].includes(status) ? "attention" : "neutral";
-  return <span className={`status ${tone}`}><span />{status}</span>;
-}
-
 function Shell() {
   const [open, setOpen] = useState(false);
   const [token, setToken] = useState(() => localStorage.getItem("codelith_token"));
@@ -151,10 +147,6 @@ function Shell() {
       </main>
     </div>
   );
-}
-
-function PageHeader({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
-  return <div className="page-header"><div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
 
 function Overview() {
@@ -594,8 +586,6 @@ function Placeholder({title}:{title:string}) {
   return <div className="content"><PageHeader title={title} description="Workspace configuration and security defaults."/><section className="card"><div className="settings-grid"><label className="field"><span>Hosted model</span><input value="Gemma" readOnly /></label><label className="field"><span>Default run limit</span><input value="15 minutes" readOnly /></label><label className="field"><span>Sandbox network</span><input value="Disabled" readOnly /></label><label className="field"><span>MCP policy</span><input value="Deny by default" readOnly /></label></div></section></div>;
 }
 function UsageRow({label,value,max}:{label:string,value:number,max:number}){return <div className="usage-row"><div><span>{label}</span><strong>{value}</strong></div><div className="meter"><span style={{width:`${Math.min(100,value/max*100)}%`}}/></div></div>}
-function Empty({title,text,action,compact=false}:{title:string;text:string;action?:React.ReactNode;compact?:boolean}){return <div className={compact?"empty compact":"empty"}><div className="empty-icon"><CircleDot/></div><h3>{title}</h3><p>{text}</p>{action}</div>}
-function Skeleton(){return <div className="skeleton-list"><div/><div/><div/></div>}
 
 export default function App() {
   return <QueryClientProvider client={queryClient}><BrowserRouter><Shell/></BrowserRouter></QueryClientProvider>;

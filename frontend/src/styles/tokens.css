@@ -1,0 +1,90 @@
+/*
+  CODELITH STUDIO design tokens.
+  All tokens are prefixed --cl- so they cannot collide with the legacy variables in App.css.
+
+  Breakpoints (CSS variables cannot be used inside @media queries, so use these values directly):
+    sm: 640px   md: 900px   lg: 1024px
+*/
+:root {
+  /* Typography */
+  --cl-font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --cl-text-caption: 13px;
+  --cl-text-body: 14px;
+  --cl-text-lead: 15px;
+  --cl-text-body-lg: 16px;
+  --cl-text-h3: 18px;
+  --cl-text-h2: 20px;
+  --cl-text-h1: 30px;
+  --cl-leading-tight: 1.2;
+  --cl-leading-body: 1.5;
+
+  /* Brand (from the logo: deep teal-navy, teal, warm peach) */
+  --cl-navy-900: #172c35;
+  --cl-navy-700: #274553;
+  --cl-teal-500: #269b91;
+  --cl-teal-600: #1b7a72; /* primary: white text on this passes AA (about 5:1) */
+  --cl-teal-700: #166660;
+  --cl-peach-500: #f5b183;
+
+  /* Surfaces and lines */
+  --cl-canvas: #f5f7f8;
+  --cl-surface: #ffffff;
+  --cl-surface-muted: #eef2f4;
+  --cl-border: #e2e8eb;
+  --cl-border-strong: #c5d0d5;
+
+  /* Text */
+  --cl-text: #172c35;
+  --cl-text-muted: #4f656f;
+  --cl-text-subtle: #5f737c;
+  --cl-text-on-primary: #ffffff;
+
+  /* Actions */
+  --cl-primary: var(--cl-teal-600);
+  --cl-primary-hover: var(--cl-teal-700);
+  --cl-focus: #269b91;
+  --cl-focus-ring: 0 0 0 3px rgba(38, 155, 145, 0.35);
+
+  /* Semantic status colors (background / text / border) */
+  --cl-success-bg: #e6f4ec;
+  --cl-success-text: #1e6b45;
+  --cl-success-border: #b7dfc8;
+  --cl-warning-bg: #fdf0e3;
+  --cl-warning-text: #8a4b12;
+  --cl-warning-border: #f5c9a0;
+  --cl-danger-bg: #fdecea;
+  --cl-danger-text: #b42318;
+  --cl-danger-border: #f4b9b3;
+  --cl-danger-solid: #b42318;
+  --cl-danger-solid-hover: #8f1c12;
+  --cl-info-bg: #e4f4f2;
+  --cl-info-text: #17635c;
+  --cl-info-border: #b1dcd7;
+  --cl-neutral-bg: #eef2f4;
+  --cl-neutral-text: #41565f;
+  --cl-neutral-border: #d5dee2;
+
+  /* Spacing (8px rhythm, 4px half step) */
+  --cl-space-1: 4px;
+  --cl-space-2: 8px;
+  --cl-space-3: 12px;
+  --cl-space-4: 16px;
+  --cl-space-5: 24px;
+  --cl-space-6: 32px;
+  --cl-space-7: 48px;
+
+  /* Radius */
+  --cl-radius-sm: 8px;
+  --cl-radius-md: 12px;
+  --cl-radius-lg: 16px;
+  --cl-radius-pill: 999px;
+
+  /* Shadows */
+  --cl-shadow-sm: 0 1px 2px rgba(23, 44, 53, 0.06);
+  --cl-shadow-md: 0 4px 16px rgba(23, 44, 53, 0.08);
+  --cl-shadow-lg: 0 16px 40px rgba(23, 44, 53, 0.18);
+
+  /* Layout */
+  --cl-content-max: 1200px;
+}
