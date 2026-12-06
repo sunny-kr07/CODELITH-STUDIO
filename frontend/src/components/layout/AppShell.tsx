@@ -35,20 +35,17 @@ type AppShellProps = {
 export function AppShell({ displayName, onSignOut, badges = {}, children }: AppShellProps) {
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  // The drawer is open only for the page it was opened on, so navigating closes it without an effect.
+  const [drawerPath, setDrawerPath] = useState<string | null>(null);
+  const drawerOpen = drawerPath === pathname;
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
-
-  // Close the mobile drawer whenever the route changes.
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
 
   // Drawer: Escape closes it, page scroll is locked, focus moves in and returns to the menu button on close.
   useEffect(() => {
     if (drawerOpen) {
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape") setDrawerOpen(false);
+        if (event.key === "Escape") setDrawerPath(null);
       };
       document.addEventListener("keydown", onKeyDown);
       const previousOverflow = document.body.style.overflow;
@@ -84,8 +81,8 @@ export function AppShell({ displayName, onSignOut, badges = {}, children }: AppS
       >
         Skip to main content
       </a>
-      <Sidebar collapsed={collapsed} open={drawerOpen} onClose={() => setDrawerOpen(false)} badges={badges} />
-      {drawerOpen && <div className="cl-shell__backdrop" aria-hidden="true" onClick={() => setDrawerOpen(false)} />}
+      <Sidebar collapsed={collapsed} open={drawerOpen} onClose={() => setDrawerPath(null)} badges={badges} />
+      {drawerOpen && <div className="cl-shell__backdrop" aria-hidden="true" onClick={() => setDrawerPath(null)} />}
       <div className="cl-shell__body">
         <Topbar
           crumbs={buildCrumbs(pathname)}
@@ -94,7 +91,7 @@ export function AppShell({ displayName, onSignOut, badges = {}, children }: AppS
           collapsed={collapsed}
           onToggleCollapsed={toggleCollapsed}
           drawerOpen={drawerOpen}
-          onOpenDrawer={() => setDrawerOpen(true)}
+          onOpenDrawer={() => setDrawerPath(pathname)}
           menuButtonRef={menuButtonRef}
         />
         <main id="main-content" tabIndex={-1} className="cl-shell__main">{children}</main>
