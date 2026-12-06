@@ -1,10 +1,11 @@
-import { BrowserRouter, NavLink, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Boxes, CheckCircle2, CircleDot, Download, FolderKanban, Gauge, LayoutDashboard, Menu, Network, Plus, Settings, ShieldCheck, TestTube2, X } from "lucide-react";
+import { Activity, Boxes, CheckCircle2, CircleDot, Download, FolderKanban, Gauge, Network, Plus, ShieldCheck, TestTube2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
 import { EmptyState as Empty, PageHeader, Skeleton, StatusBadge } from "./components/ui";
+import { AppShell } from "./components/layout/AppShell";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const queryClient = new QueryClient();
@@ -27,16 +28,6 @@ async function api<T>(path: string, options?: RequestInit): Promise<T> {
   }
   return response.json();
 }
-
-const nav = [
-  { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { to: "/projects", label: "Projects", icon: FolderKanban },
-  { to: "/runs", label: "Agent Runs", icon: Activity },
-  { to: "/approvals", label: "Approvals", icon: ShieldCheck },
-  { to: "/evaluations", label: "Evaluations", icon: Gauge },
-  { to: "/integrations", label: "Integrations", icon: Network },
-  { to: "/usage", label: "Usage", icon: Boxes },
-];
 
 function Login({ onLogin }: { onLogin:(token:string)=>void }) {
   const [mode,setMode] = useState<"login"|"register">("login");
@@ -98,9 +89,10 @@ function Login({ onLogin }: { onLogin:(token:string)=>void }) {
 }
 
 function Shell() {
-  const [open, setOpen] = useState(false);
   const [token, setToken] = useState(() => localStorage.getItem("codelith_token"));
   const [profile, setProfile] = useState<{display_name:string}|null>(null);
+  // Same query key and request as the pages use, so it shares their cache; only feeds the Approvals badge.
+  const runs = useQuery({ queryKey:["runs"], queryFn:()=>api<any[]>("/api/runs"), enabled: Boolean(token) });
   useEffect(() => {
     if (!token) return;
     api<{display_name:string}>("/api/auth/me")
@@ -113,20 +105,13 @@ function Shell() {
   if (!token) {
     return <Routes><Route path="*" element={<Login onLogin={(value)=>setToken(value)}/>} /></Routes>;
   }
+  const pendingApprovals = runs.data?.filter(r => r.status === "Awaiting Approval").length || 0;
   return (
-    <div className="app-shell">
-      <aside className={open ? "sidebar open" : "sidebar"}>
-        <div className="brand"><img className="brand-logo" src="/codelith-logo.png" alt="CODELITH STUDIO"/><span>CODELITH STUDIO</span><button className="close-nav" onClick={() => setOpen(false)}><X /></button></div>
-        <nav>{nav.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}><Icon size={18} /><span>{label}</span></NavLink>)}</nav>
-        <NavLink to="/settings" className="nav-item settings"><Settings size={18} /><span>Settings</span></NavLink>
-      </aside>
-      {open && <button className="nav-backdrop" aria-label="Close navigation" onClick={() => setOpen(false)} />}
-      <main>
-        <header className="topbar">
-          <button className="menu-button" onClick={() => setOpen(true)}><Menu size={20} /></button>
-          <div className="breadcrumb">CODELITH STUDIO <span>/</span> Workspace</div>
-          <button className="profile profile-button" onClick={() => { localStorage.removeItem("codelith_token"); setToken(null); window.location.assign("/"); }}><span className="avatar">{(profile?.display_name || "SK").split(" ").map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span><div><strong>{profile?.display_name || "CODELITH STUDIO user"}</strong><small>Sign out</small></div></button>
-        </header>
+    <AppShell
+      displayName={profile?.display_name}
+      badges={{ "/approvals": pendingApprovals }}
+      onSignOut={() => { localStorage.removeItem("codelith_token"); setToken(null); window.location.assign("/"); }}
+    >
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Overview />} />
@@ -144,8 +129,7 @@ function Shell() {
           <Route path="/usage" element={<Usage />} />
           <Route path="/settings" element={<Placeholder title="Settings" />} />
         </Routes>
-      </main>
-    </div>
+    </AppShell>
   );
 }
 

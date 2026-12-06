@@ -1,7 +1,8 @@
 /* CODELITH STUDIO shared UI components. All classes are prefixed cl- to avoid legacy App.css collisions. */
 
 /* ---------- Base: focus and utilities ---------- */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+/* :is() (not :where()) so this outranks the legacy button:focus-visible rule in App.css */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--cl-focus);
   outline-offset: 2px;
 }
