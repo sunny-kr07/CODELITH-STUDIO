@@ -9,8 +9,8 @@ type TabsProps = {
   ariaLabel: string;
 };
 
-export const tabId = (id: string) => `tab-${id}`;
-export const panelId = (id: string) => `panel-${id}`;
+const tabId = (id: string) => `tab-${id}`;
+const panelId = (id: string) => `panel-${id}`;
 
 /** Accessible tab list: arrow keys, Home and End move between tabs. Render content with <TabPanel>. */
 export function Tabs({ tabs, value, onChange, ariaLabel }: TabsProps) {
