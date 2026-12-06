@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: codelith-studio-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: codelith-studio-db
+          property: connectionString
+      - key: GEMMA_MODEL_ID
+        value: gemma-3-27b-it
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: FRONTEND_URLS
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MODEL_PROVIDER
+        value: google
+      - key: SANDBOX_MODE
+        value: disabled
+      - key: WORKSPACE_ROOT
+        value: /tmp/codelith-workspace
+
+databases:
+  - name: codelith-studio-db
+    databaseName: codelith
+    user: codelith
